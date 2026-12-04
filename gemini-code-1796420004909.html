@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heritage QR — Location-Aware Digital Heritage Information System</title>
+
+  <!-- Google Font: Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Live Camera QR Scanner CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS
+       ========================================================================== */
+    :root {
+      --maroon: #59171b;
+      --peach: #fed7b8;
+      --rose: #9e5245;
+      --clay: #c88a74;
+      --white: #ffffff;
+
+      --glass-dark: rgba(89, 23, 27, 0.48);
+      --glass-dark-solid: rgba(89, 23, 27, 0.8);
+      --glass-light: rgba(254, 215, 184, 0.24);
+      --glass-border: rgba(254, 215, 184, 0.32);
+
+      --clay-shadow:
+        inset 6px 6px 12px rgba(255, 255, 255, 0.45),
+        inset -6px -6px 12px rgba(89, 23, 27, 0.25),
+        0 16px 32px rgba(89, 23, 27, 0.35);
+      --clay-shadow-dark:
+        inset 6px 6px 12px rgba(254, 215, 184, 0.22),
+        inset -6px -6px 12px rgba(25, 4, 6, 0.45),
+        0 16px 32px rgba(32, 6, 8, 0.45);
+
+      --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-main: 'Montserrat', system-ui, -apple-system, sans-serif;
+      --container-max: 1160px;
+      --radius-clay: 28px;
+      --radius-pill: 999px;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+      overflow-x: clip;
+    }
+
+    body {
+      font-family: var(--font-main);
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--peach);
+      background-color: var(--maroon);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 { line-height: 1.15; font-weight: 800; }
+    h1 { font-size: clamp(2.2rem, 5.4vw, 4.2rem); }
+    h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
+    p { max-width: 65ch; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; font-size: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+    :focus-visible { outline: 3px solid var(--peach); outline-offset: 3px; border-radius: 10px; }
+    .section-light :focus-visible { outline-color: var(--maroon); }
+
+    .container { width: min(100% - 2rem, var(--container-max)); margin-inline: auto; }
+
+    /* ==========================================================================
+       3. HYBRID SYSTEM: GLASS + CLAY
+       ========================================================================== */
+    .glass {
+      background: var(--glass-dark);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 32px rgba(89, 23, 27, 0.28), 0 0 24px rgba(254, 215, 184, 0.12);
+    }
+
+    .glass-on-dark {
+      background: var(--glass-light);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 32px rgba(25, 4, 6, 0.3), 0 0 24px rgba(254, 215, 184, 0.14);
+    }
+
+    .clay-peach {
+      background: var(--peach);
+      color: var(--maroon);
+      border-radius: var(--radius-clay);
+      box-shadow: var(--clay-shadow);
+    }
+
+    .clay-maroon {
+      background: var(--maroon);
+      color: var(--peach);
+      border-radius: var(--radius-clay);
+      box-shadow: var(--clay-shadow-dark);
+    }
+
+    .clay-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0.78rem 1.5rem;
+      border-radius: 26px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      letter-spacing: 0.01em;
+      transition: transform 0.22s var(--spring), opacity 0.2s ease;
+      will-change: transform;
+    }
+
+    .clay-btn-peach { background: var(--peach); color: var(--maroon); box-shadow: var(--clay-shadow); }
+    .clay-btn-maroon { background: var(--maroon); color: var(--white); box-shadow: var(--clay-shadow-dark); }
+    .clay-btn:hover { transform: translateY(-3px); }
+    .clay-btn:active { transform: scale(0.97); }
+    .clay-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* ==========================================================================
+       4. ALTERNATING MESH BACKGROUNDS & ENHANCED FONT/SECTION ANIMATIONS
+       ========================================================================== */
+    .section-dark {
+      background:
+        radial-gradient(circle at 14% 18%, rgba(158, 82, 69, 0.48), transparent 46%),
+        radial-gradient(circle at 86% 80%, rgba(200, 138, 116, 0.35), transparent 50%),
+        linear-gradient(145deg, #430f12 0%, var(--maroon) 52%, #762528 100%);
+      color: var(--peach);
+      padding: clamp(4.5rem, 8vw, 6.5rem) 0;
+      position: relative;
+    }
+
+    .section-light {
+      background:
+        radial-gradient(circle at 85% 16%, rgba(200, 138, 116, 0.42), transparent 45%),
+        radial-gradient(circle at 12% 84%, rgba(158, 82, 69, 0.24), transparent 50%),
+        linear-gradient(150deg, #ffe7d4 0%, var(--peach) 55%, #f5c3a0 100%);
+      color: var(--maroon);
+      padding: clamp(4.5rem, 8vw, 6.5rem) 0;
+      position: relative;
+    }
+
+    .section-eyebrow {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out), letter-spacing 0.8s var(--ease-out);
+    }
+
+    .is-visible .section-eyebrow {
+      opacity: 0.92;
+      transform: translateY(0);
+      letter-spacing: 0.14em;
+    }
+
+    .section-head { margin-bottom: 2.75rem; }
+    .section-head p { margin-top: 0.85rem; font-weight: 400; }
+
+    /* Continuous Ambient Shimmer + Hover Sweep on Headings */
+    .shimmer-heading {
+      display: inline-block;
+      background-size: 240% auto;
+      animation: ambientShimmer 6s linear infinite;
+      transition: transform 0.35s var(--ease-out);
+    }
+
+    .section-dark .shimmer-heading {
+      background-image: linear-gradient(110deg, var(--white) 0%, var(--peach) 30%, var(--white) 48%, var(--clay) 68%, var(--white) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .section-light .shimmer-heading {
+      background-image: linear-gradient(110deg, var(--maroon) 0%, var(--rose) 32%, #2e0709 50%, var(--rose) 70%, var(--maroon) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .shimmer-heading:hover { transform: translateX(4px); }
+
+    @keyframes ambientShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 240% center; }
+    }
+
+    /* Kinetic Section Reveal Variants */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      filter: blur(8px);
+      transition: opacity 0.75s var(--ease-out), transform 0.75s var(--ease-out), filter 0.75s var(--ease-out);
+      transition-delay: var(--delay, 0s);
+      will-change: transform, opacity;
+    }
+
+    .reveal-left {
+      opacity: 0;
+      transform: translateX(-42px);
+      filter: blur(6px);
+      transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out), filter 0.8s var(--ease-out);
+      transition-delay: var(--delay, 0s);
+    }
+
+    .reveal-right {
+      opacity: 0;
+      transform: translateX(42px);
+      filter: blur(6px);
+      transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out), filter 0.8s var(--ease-out);
+      transition-delay: var(--delay, 0s);
+    }
+
+    .reveal-pop {
+      opacity: 0;
+      transform: scale(0.9) translateY(24px);
+      transition: opacity 0.65s var(--ease-out), transform 0.7s var(--spring);
+      transition-delay: var(--delay, 0s);
+    }
+
+    .reveal.is-visible,
+    .reveal-left.is-visible,
+    .reveal-right.is-visible,
+    .reveal-pop.is-visible {
+      opacity: 1;
+      transform: none;
+      filter: blur(0);
+    }
+
+    /* ==========================================================================
+       5. PRELOADER
+       ========================================================================== */
+    .preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(158, 82, 69, 0.38), transparent 55%),
+        var(--maroon);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      transition: transform 0.85s var(--ease-out), opacity 0.5s ease;
+      will-change: transform, opacity;
+    }
+
+    .preloader.is-done { transform: translateY(-102%); pointer-events: none; }
+
+    .preloader-svg {
+      width: 128px;
+      height: 128px;
+      filter: drop-shadow(0 0 14px rgba(254, 215, 184, 0.65));
+    }
+
+    .qr-corner {
+      fill: none;
+      stroke: var(--peach);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 84;
+      stroke-dashoffset: 84;
+      animation: drawCorner 1.3s var(--ease-out) forwards;
+    }
+    .qr-corner:nth-child(2) { animation-delay: 0.14s; }
+    .qr-corner:nth-child(3) { animation-delay: 0.28s; }
+    .qr-corner:nth-child(4) { animation-delay: 0.42s; }
+
+    .preloader-scan {
+      stroke: var(--white);
+      stroke-width: 3;
+      stroke-linecap: round;
+      opacity: 0;
+      animation: preloaderSweep 1.3s ease-in-out 0.75s forwards;
+    }
+
+    .preloader-tagline {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      color: var(--peach);
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: fadeUpTag 0.8s var(--ease-out) 0.8s forwards;
+    }
+
+    @keyframes drawCorner { to { stroke-dashoffset: 0; } }
+    @keyframes preloaderSweep {
+      0% { opacity: 0; transform: translateY(-28px); }
+      25%, 75% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(28px); }
+    }
+    @keyframes fadeUpTag { to { opacity: 1; transform: translateY(0); letter-spacing: 0.14em; } }
+
+    /* ==========================================================================
+       6. FLOATING GLASS NAVBAR & SCROLL PROGRESS BAR
+       ========================================================================== */
+    .scroll-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--peach), var(--white), var(--clay));
+      transform-origin: left;
+      transform: scaleX(0);
+      z-index: 1200;
+    }
+
+    .site-header {
+      position: fixed;
+      top: 1rem;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .navbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.6rem 0.85rem 0.6rem 1.35rem;
+      border-radius: var(--radius-pill);
+      color: var(--white);
+      transition: background-color 0.3s ease;
+    }
+
+    .navbar.is-over-light { background: var(--glass-dark-solid); }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.05rem;
+      min-height: 44px;
+      color: var(--white);
+    }
+
+    .nav-links { display: flex; align-items: center; gap: 0.25rem; list-style: none; }
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 0.75rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--peach);
+      border-radius: var(--radius-pill);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .nav-links a:hover { background-color: rgba(254, 215, 184, 0.16); color: var(--white); }
+    .nav-cta { padding: 0.62rem 1.2rem; font-size: 0.88rem; white-space: nowrap; }
+
+    /* ==========================================================================
+       7. HERO SECTION (Kinetic 4-Line Typography + 3D Tilting Phone)
+       ========================================================================== */
+    .hero {
+      padding-top: clamp(7.5rem, 12vw, 9.5rem);
+      padding-bottom: clamp(4.5rem, 8vw, 6.5rem);
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: clamp(2.2rem, 5vw, 4rem);
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 1rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--white);
+      margin-bottom: 1.35rem;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
+    }
+
+    body.hero-ready .hero-badge { opacity: 1; transform: translateY(0); }
+
+    .hero-title { color: var(--white); margin-bottom: 1.25rem; }
+
+    .hero-line-mask { display: block; overflow: hidden; padding-bottom: 0.06em; }
+
+    .hero-line {
+      display: block;
+      transform: translateY(118%) skewY(3deg);
+      opacity: 0;
+      letter-spacing: 0.16em;
+      transition: transform 0.9s var(--ease-out), opacity 0.65s ease, letter-spacing 0.95s var(--ease-out);
+      will-change: transform, opacity;
+    }
+
+    body.hero-ready .hero-line {
+      transform: translateY(0) skewY(0deg);
+      opacity: 1;
+      letter-spacing: -0.015em;
+    }
+
+    body.hero-ready .hero-line-mask:nth-child(1) .hero-line { transition-delay: 0.08s; }
+    body.hero-ready .hero-line-mask:nth-child(2) .hero-line { transition-delay: 0.2s; }
+    body.hero-ready .hero-line-mask:nth-child(3) .hero-line { transition-delay: 0.32s; color: var(--peach); }
+    body.hero-ready .hero-line-mask:nth-child(4) .hero-line { transition-delay: 0.44s; color: var(--peach); }
+
+    .hero-sub {
+      font-size: 1.08rem;
+      color: var(--white);
+      margin-bottom: 1.85rem;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.8s var(--ease-out) 0.55s, transform 0.8s var(--ease-out) 0.55s;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      margin-bottom: 2.5rem;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.8s var(--ease-out) 0.68s, transform 0.8s var(--ease-out) 0.68s;
+    }
+
+    body.hero-ready .hero-sub,
+    body.hero-ready .hero-actions { opacity: 1; transform: translateY(0); }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    .stat-card { padding: 1rem 0.85rem; border-radius: 24px; text-align: center; }
+    .stat-value { display: block; font-size: clamp(1.35rem, 2.5vw, 1.85rem); font-weight: 800; color: var(--maroon); line-height: 1.1; }
+    .stat-label { display: block; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.3rem; color: var(--maroon); }
+
+    /* 3D Tilting Phone Mockup */
+    .phone-stage { perspective: 1000px; display: flex; justify-content: center; }
+
+    .phone-mockup {
+      width: min(100%, 310px);
+      padding: 1.25rem;
+      border-radius: 32px;
+      transform-style: preserve-3d;
+      transition: transform 0.2s ease-out;
+      animation: floatPhone 5s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    @keyframes floatPhone {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .phone-notch { width: 96px; height: 16px; background: var(--maroon); border-radius: var(--radius-pill); margin: 0 auto 1rem; opacity: 0.85; }
+
+    .phone-screen {
+      background: linear-gradient(160deg, #4b1216 0%, var(--maroon) 65%, #7d2c2f 100%);
+      border-radius: 22px;
+      padding: 1.25rem;
+      color: var(--peach);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phone-plaque-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--white); margin-bottom: 0.8rem; display: block; }
+
+    .qr-plaque-box {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      margin: 0 auto 1rem;
+      padding: 14px;
+      background: var(--peach);
+      border-radius: 20px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .scan-laser {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 3px;
+      background: var(--maroon);
+      box-shadow: 0 0 12px var(--rose), 0 0 4px var(--maroon);
+      border-radius: 4px;
+      top: 12px;
+      animation: laserScan 2.3s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    @keyframes laserScan { 0% { transform: translateY(0); } 100% { transform: translateY(142px); } }
+    .phone-caption { font-size: 0.86rem; font-weight: 700; color: var(--white); }
+    .phone-subcaption { font-size: 0.75rem; color: var(--peach); margin-top: 0.2rem; }
+
+    /* ==========================================================================
+       8. LIVE CAMERA SCANNER & GPS GEOFENCE HUB
+       ========================================================================== */
+    .simulator-shell { max-width: 860px; margin-inline: auto; }
+    .sim-state { display: none; }
+    .sim-state.is-active { display: block; animation: stateIn 0.45s var(--ease-out); }
+
+    @keyframes stateIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .scanner-card { padding: clamp(1.6rem, 4vw, 2.75rem); text-align: center; }
+    .scanner-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; margin: 1.35rem 0; }
+
+    #camera-reader-wrap {
+      display: none;
+      max-width: 420px;
+      margin: 1.25rem auto 0;
+      padding: 0.75rem;
+      border-radius: 22px;
+      background: var(--maroon);
+      color: var(--white);
+    }
+    #camera-reader-wrap.is-open { display: block; }
+    #qr-reader { width: 100%; border-radius: 16px; overflow: hidden; }
+
+    .booth-bar {
+      margin-top: 1.35rem;
+      padding: 1rem 1.25rem;
+      border-radius: 20px;
+      background: rgba(89, 23, 27, 0.08);
+      border: 1px dashed rgba(89, 23, 27, 0.3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      text-align: left;
+    }
+    .booth-bar small { display: block; font-size: 0.8rem; font-weight: 600; }
+
+    /* Remote Lock Card */
+    .remote-card { padding: clamp(1.8rem, 4vw, 3rem); text-align: center; }
+    .lock-badge {
+      width: 68px; height: 68px; margin: 0 auto 1.15rem; border-radius: 22px;
+      display: grid; place-items: center; background: var(--peach); color: var(--maroon); box-shadow: var(--clay-shadow);
+    }
+    .remote-card h3 { font-size: 1.6rem; color: var(--white); margin-bottom: 0.75rem; }
+    .remote-card p { margin-inline: auto; color: var(--peach); margin-bottom: 1.35rem; }
+
+    .blurred-teaser {
+      position: relative; padding: 1.1rem 1.4rem; border-radius: 20px;
+      background: rgba(254, 215, 184, 0.12); border: 1px dashed rgba(254, 215, 184, 0.4);
+      margin: 0 auto 1.6rem; max-width: 560px; overflow: hidden;
+    }
+    .blurred-teaser-text { filter: blur(5px); user-select: none; color: var(--white); font-size: 0.94rem; }
+    .blurred-teaser-label {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--white); text-shadow: 0 2px 10px rgba(89, 23, 27, 0.9);
+    }
+
+    /* On-Site Explorer Card */
+    .explorer-card { padding: clamp(1.5rem, 4vw, 2.75rem); }
+    .explorer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+
+    .verified-pill {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.45rem 1rem; border-radius: var(--radius-pill);
+      background: var(--maroon); color: var(--white); font-size: 0.82rem; font-weight: 700;
+    }
+    .verified-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--peach); box-shadow: 0 0 8px var(--peach); }
+
+    .lang-group { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .lang-btn {
+      min-height: 44px; min-width: 44px; padding: 0.45rem 0.9rem; border-radius: 18px;
+      font-size: 0.85rem; font-weight: 700; background: rgba(89, 23, 27, 0.1);
+      color: var(--maroon); border: 1px solid rgba(89, 23, 27, 0.22);
+      transition: transform 0.2s var(--spring), background-color 0.2s ease, color 0.2s ease;
+    }
+    .lang-btn[aria-pressed="true"] { background: var(--maroon); color: var(--white); border-color: var(--maroon); }
+    .lang-btn:active { transform: scale(0.97); }
+
+    .explorer-title { font-size: clamp(1.45rem, 3vw, 2rem); color: var(--maroon); margin-bottom: 0.55rem; }
+    .explorer-snapshot { font-weight: 600; color: var(--maroon); margin-bottom: 1.5rem; }
+
+    .tablist { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.25rem; }
+    .tab-btn {
+      min-height: 44px; padding: 0.6rem 1.15rem; border-radius: 22px;
+      font-size: 0.88rem; font-weight: 700; background: rgba(89, 23, 27, 0.09); color: var(--maroon);
+      transition: transform 0.2s var(--spring), background-color 0.2s ease, color 0.2s ease;
+    }
+    .tab-btn[aria-selected="true"] { background: var(--maroon); color: var(--white); box-shadow: var(--clay-shadow-dark); }
+    .tab-btn:active { transform: scale(0.97); }
+
+    .tabpanel {
+      padding: 1.3rem 1.4rem; border-radius: 22px;
+      background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(89, 23, 27, 0.14);
+      color: var(--maroon); margin-bottom: 1.5rem; min-height: 112px;
+    }
+
+    /* Glass Audio Guide Player */
+    .audio-player {
+      padding: 1rem 1.25rem; border-radius: 24px; background: var(--glass-dark-solid);
+      color: var(--white); display: grid; grid-template-columns: auto 1fr auto;
+      align-items: center; gap: 1rem;
+    }
+    .audio-play-btn { width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+    .audio-title { font-size: 0.82rem; font-weight: 700; color: var(--peach); margin-bottom: 0.45rem; display: flex; justify-content: space-between; }
+    .waveform { display: flex; align-items: center; gap: 3px; height: 30px; }
+    .wave-bar {
+      flex: 1; height: var(--bar-h, 40%); background: var(--peach); border-radius: 4px;
+      transform: scaleY(0.45); transition: transform 0.25s ease; will-change: transform;
+    }
+    .audio-player.is-playing .wave-bar { animation: waveBounce 0.9s ease-in-out infinite alternate; animation-delay: var(--bar-delay, 0s); }
+    @keyframes waveBounce { 0% { transform: scaleY(0.32); } 100% { transform: scaleY(1); } }
+    .audio-timer { font-size: 0.84rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* ==========================================================================
+       9. PROBLEM VS SOLUTION, HOW IT WORKS & ARCHITECTURE BENTO
+       ========================================================================== */
+    .pvs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem; }
+    .pvs-card { padding: clamp(1.75rem, 3.5vw, 2.5rem); }
+    .pvs-tag { display: inline-block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; padding: 0.35rem 0.85rem; border-radius: var(--radius-pill); margin-bottom: 1rem; }
+    .clay-maroon .pvs-tag { background: rgba(254, 215, 184, 0.16); color: var(--peach); }
+    .clay-peach .pvs-tag { background: rgba(89, 23, 27, 0.12); color: var(--maroon); }
+    .pvs-card h3 { font-size: 1.55rem; margin-bottom: 1.15rem; }
+    .pvs-list { list-style: none; display: grid; gap: 0.85rem; }
+    .pvs-list li { display: flex; align-items: flex-start; gap: 0.7rem; font-weight: 500; }
+    .pvs-icon { flex-shrink: 0; width: 22px; height: 22px; margin-top: 2px; }
+
+    /* How It Works */
+    .steps-wrapper { position: relative; }
+    .steps-line-track { position: absolute; top: 44px; left: 6%; right: 6%; height: 5px; background: rgba(89, 23, 27, 0.16); border-radius: var(--radius-pill); overflow: hidden; z-index: 0; }
+    .steps-line-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--maroon), var(--rose), var(--maroon)); transform-origin: left center; transform: scaleX(0); transition: transform 0.25s linear; will-change: transform; }
+    .steps-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.15rem; }
+    .step-card { padding: 1.5rem 1.15rem; display: flex; flex-direction: column; gap: 0.75rem; transition: transform 0.28s var(--spring); }
+    .step-card:hover { transform: translateY(-6px); }
+    .step-badge { width: 48px; height: 48px; border-radius: 18px; display: grid; place-items: center; font-weight: 800; font-size: 0.95rem; }
+    .step-card h3 { font-size: 1.05rem; color: var(--maroon); }
+    .step-card p { font-size: 0.88rem; color: var(--maroon); }
+
+    /* Bento Architecture */
+    .bento-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem; }
+    .bento-card { padding: 1.75rem; grid-column: span 2; display: flex; flex-direction: column; gap: 0.65rem; transition: transform 0.28s var(--spring); }
+    .bento-card:hover { transform: translateY(-4px); }
+    .bento-card.bento-wide { grid-column: span 3; }
+    .bento-card.bento-full { grid-column: 1 / -1; margin-top: 0.5rem; }
+    .future-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .future-pill { padding: 1rem 1.1rem; border-radius: 20px; background: rgba(89, 23, 27, 0.08); border: 1px solid rgba(89, 23, 27, 0.16); }
+    .future-pill strong { display: block; font-size: 0.95rem; margin-bottom: 0.25rem; }
+    .future-pill span { font-size: 0.85rem; display: block; }
+
+    /* Footer */
+    .site-footer { text-align: center; padding: clamp(3.5rem, 6vw, 5rem) 0; }
+    .footer-team-title { font-size: clamp(1.35rem, 3vw, 1.85rem); font-weight: 800; margin-bottom: 1.25rem; }
+    .team-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-bottom: 1.75rem; }
+    .team-chip { padding: 0.55rem 1.2rem; border-radius: var(--radius-pill); font-weight: 700; font-size: 0.92rem; background: var(--glass-dark-solid); color: var(--white); }
+    .footer-tagline { margin-inline: auto; font-size: 1.05rem; font-weight: 600; color: var(--maroon); }
+
+    /* ==========================================================================
+       10. GPS MODAL & TOAST
+       ========================================================================== */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 2000; background: rgba(38, 8, 10, 0.74); display: none; place-items: center; padding: 1rem; }
+    .modal-backdrop.is-open { display: grid; animation: fadeInBackdrop 0.25s ease; }
+    @keyframes fadeInBackdrop { from { opacity: 0; } to { opacity: 1; } }
+
+    .gps-modal { width: min(100%, 460px); padding: 2rem 1.75rem; border-radius: 30px; background: rgba(89, 23, 27, 0.86); color: var(--white); text-align: center; }
+    .gps-modal h3 { font-size: 1.45rem; margin-bottom: 0.4rem; }
+    .gps-modal-sub { font-size: 0.88rem; color: var(--peach); margin: 0 auto 1.15rem; }
+
+    .mode-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-bottom: 1.1rem; }
+    .mode-pill { min-height: 44px; border-radius: 16px; font-size: 0.84rem; font-weight: 700; border: 1px solid rgba(254, 215, 184, 0.38); color: var(--peach); }
+    .mode-pill[aria-pressed="true"] { background: var(--peach); color: var(--maroon); border-color: var(--peach); }
+
+    .radar-wrap { position: relative; width: 100px; height: 100px; margin: 0 auto 0.9rem; display: grid; place-items: center; }
+    .radar-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--peach); opacity: 0; animation: radarPulse 2.1s ease-out infinite; }
+    .radar-ring:nth-child(2) { animation-delay: 0.7s; }
+    .radar-ring:nth-child(3) { animation-delay: 1.4s; }
+    @keyframes radarPulse { 0% { transform: scale(0.35); opacity: 0.85; } 100% { transform: scale(1.18); opacity: 0; } }
+    .radar-core { width: 42px; height: 42px; border-radius: 50%; background: var(--peach); color: var(--maroon); display: grid; place-items: center; font-weight: 800; font-size: 0.82rem; z-index: 1; }
+
+    .distance-readout { font-size: 1.4rem; font-weight: 800; color: var(--peach); margin-bottom: 1rem; }
+
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.8rem 1rem; border-radius: 20px; background: rgba(254, 215, 184, 0.14); border: 1px solid rgba(254, 215, 184, 0.28); margin-bottom: 1.35rem; text-align: left; }
+    .switch-label { font-size: 0.85rem; font-weight: 700; color: var(--white); }
+    .switch-btn { width: 58px; height: 44px; display: inline-flex; align-items: center; flex-shrink: 0; }
+    .switch-track { width: 58px; height: 32px; border-radius: var(--radius-pill); background: rgba(254, 215, 184, 0.35); position: relative; }
+    .switch-btn[aria-checked="true"] .switch-track { background: var(--peach); }
+    .switch-thumb { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--maroon); transition: transform 0.25s var(--spring); }
+    .switch-btn[aria-checked="true"] .switch-thumb { transform: translateX(26px); }
+
+    .modal-actions { display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap; }
+    .modal-cancel-btn { min-height: 44px; padding: 0.7rem 1.3rem; border-radius: 24px; font-weight: 700; color: var(--peach); border: 1px solid rgba(254, 215, 184, 0.45); }
+
+    .toast {
+      position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 2500;
+      padding: 0.85rem 1.25rem; border-radius: 20px; background: var(--glass-dark-solid);
+      color: var(--white); font-size: 0.88rem; font-weight: 600;
+      opacity: 0; transform: translateY(18px); pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.35s var(--ease-out);
+      max-width: min(340px, calc(100vw - 2.5rem));
+    }
+    .toast.is-visible { opacity: 1; transform: translateY(0); }
+
+    /* ==========================================================================
+       11. RESPONSIVE BREAKPOINTS & REDUCED MOTION
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .pvs-grid { grid-template-columns: 1fr; }
+      .steps-line-track { display: none; }
+      .steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bento-card, .bento-card.bento-wide { grid-column: span 3; }
+      .future-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .steps-grid { grid-template-columns: 1fr; }
+      .bento-card, .bento-card.bento-wide { grid-column: 1 / -1; }
+      .future-grid { grid-template-columns: 1fr; }
+      .audio-player { grid-template-columns: auto 1fr; }
+      .audio-timer { grid-column: 1 / -1; text-align: right; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .preloader { display: none !important; }
+      .hero-line, .hero-badge, .hero-sub, .hero-actions, .reveal, .reveal-left, .reveal-right, .reveal-pop, .steps-line-fill, .section-eyebrow {
+        opacity: 1 !important; transform: none !important; filter: none !important; letter-spacing: normal !important; transition: none !important;
+      }
+      .shimmer-heading, .phone-mockup, .scan-laser, .radar-ring, .audio-player.is-playing .wave-bar { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Scroll Progress Bar -->
+  <div class="scroll-bar" id="scroll-bar" aria-hidden="true"></div>
+
+  <!-- PRELOADER -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <svg class="preloader-svg" viewBox="0 0 120 120" focusable="false">
+      <path class="qr-corner" d="M12 42 V16 Q12 12 16 12 H42" />
+      <path class="qr-corner" d="M78 12 H104 Q108 12 108 16 V42" />
+      <path class="qr-corner" d="M108 78 V104 Q108 108 104 108 H78" />
+      <path class="qr-corner" d="M42 108 H16 Q12 108 12 104 V78" />
+      <line class="preloader-scan" x1="24" y1="60" x2="96" y2="60" />
+    </svg>
+    <p class="preloader-tagline">Scan. Discover. Understand.</p>
+  </div>
+
+  <!-- 1. FLOATING GLASS NAVBAR -->
+  <header class="site-header">
+    <div class="container">
+      <nav class="navbar glass" id="navbar" aria-label="Primary navigation">
+        <a href="#hero" class="brand">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="2" y="2" width="11" height="11" rx="2.5" fill="none" stroke="#fed7b8" stroke-width="2.5" />
+            <rect x="6" y="6" width="3" height="3" fill="#fed7b8" />
+            <rect x="19" y="2" width="11" height="11" rx="2.5" fill="none" stroke="#fed7b8" stroke-width="2.5" />
+            <rect x="23" y="6" width="3" height="3" fill="#fed7b8" />
+            <rect x="2" y="19" width="11" height="11" rx="2.5" fill="none" stroke="#fed7b8" stroke-width="2.5" />
+            <rect x="6" y="23" width="3" height="3" fill="#fed7b8" />
+            <rect x="19" y="19" width="4" height="4" rx="1" fill="#fed7b8" />
+            <rect x="26" y="19" width="4" height="4" rx="1" fill="#fed7b8" />
+            <rect x="19" y="26" width="11" height="4" rx="1" fill="#fed7b8" />
+          </svg>
+          <span>Heritage QR</span>
+        </a>
+
+        <ul class="nav-links">
+          <li><a href="#problem">Problem</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#demo">Live Scanner</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#future-scope">Future Scope</a></li>
+          <li><a href="#team">Team</a></li>
+        </ul>
+
+        <button type="button" class="clay-btn clay-btn-peach nav-cta" id="nav-simulate-btn">
+          Scan Monument QR
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. HERO SECTION -->
+    <section class="section-dark hero" id="hero" data-theme="dark">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-badge glass-on-dark">Team GPT Coders · AIML Branch</span>
+
+          <h1 class="hero-title" aria-label="QR Code-Based Location-Aware Digital Heritage Information System">
+            <span class="hero-line-mask" aria-hidden="true"><span class="hero-line">QR Code-Based</span></span>
+            <span class="hero-line-mask" aria-hidden="true"><span class="hero-line">Location-Aware</span></span>
+            <span class="hero-line-mask" aria-hidden="true"><span class="hero-line">Digital Heritage</span></span>
+            <span class="hero-line-mask" aria-hidden="true"><span class="hero-line">Information System</span></span>
+          </h1>
+
+          <p class="hero-sub">
+            Instant access to authentic stories of India’s temples and monuments wherever you are
+          </p>
+
+          <div class="hero-actions">
+            <a href="#demo" class="clay-btn clay-btn-peach">Try the Live Scanner</a>
+            <button type="button" class="clay-btn clay-btn-maroon" id="hero-quick-sim">Quick Simulate</button>
+          </div>
+
+          <div class="hero-stats" id="hero-stats" aria-label="Key system metrics">
+            <div class="stat-card clay-peach reveal-pop" style="--delay:0.05s">
+              <span class="stat-value" data-target="5" data-suffix="">0</span>
+              <span class="stat-label">Steps</span>
+            </div>
+            <div class="stat-card clay-peach reveal-pop" style="--delay:0.15s">
+              <span class="stat-value" data-target="50" data-suffix=" m">0 m</span>
+              <span class="stat-label">Geofence</span>
+            </div>
+            <div class="stat-card clay-peach reveal-pop" style="--delay:0.25s">
+              <span class="stat-value" data-target="4" data-suffix="">0</span>
+              <span class="stat-label">Languages</span>
+            </div>
+            <div class="stat-card clay-peach reveal-pop" style="--delay:0.35s">
+              <span class="stat-value" data-target="1" data-suffix="">0</span>
+              <span class="stat-label">Scan</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D Tilting Phone Mockup -->
+        <div class="phone-stage">
+          <div class="phone-mockup clay-peach" id="phone-mockup" aria-label="Interactive phone preview">
+            <div class="phone-notch" aria-hidden="true"></div>
+            <div class="phone-screen">
+              <span class="phone-plaque-tag">Monument Plaque · MT-01234</span>
+              <div class="qr-plaque-box">
+                <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+                  <rect x="4" y="4" width="28" height="28" rx="4" fill="none" stroke="#59171b" stroke-width="6" />
+                  <rect x="13" y="13" width="10" height="10" rx="1.5" fill="#59171b" />
+                  <rect x="68" y="4" width="28" height="28" rx="4" fill="none" stroke="#59171b" stroke-width="6" />
+                  <rect x="77" y="13" width="10" height="10" rx="1.5" fill="#59171b" />
+                  <rect x="4" y="68" width="28" height="28" rx="4" fill="none" stroke="#59171b" stroke-width="6" />
+                  <rect x="13" y="77" width="10" height="10" rx="1.5" fill="#59171b" />
+                  <rect x="42" y="8" width="8" height="8" fill="#59171b" />
+                  <rect x="54" y="16" width="8" height="14" fill="#59171b" />
+                  <rect x="42" y="28" width="8" height="16" fill="#59171b" />
+                  <rect x="8" y="42" width="16" height="8" fill="#59171b" />
+                  <rect x="30" y="46" width="14" height="8" fill="#59171b" />
+                  <rect x="50" y="42" width="18" height="8" fill="#59171b" />
+                  <rect x="76" y="42" width="18" height="8" fill="#59171b" />
+                  <rect x="44" y="60" width="10" height="10" fill="#59171b" />
+                  <rect x="62" y="58" width="12" height="16" fill="#59171b" />
+                  <rect x="80" y="60" width="14" height="8" fill="#59171b" />
+                  <rect x="42" y="78" width="14" height="16" fill="#59171b" />
+                  <rect x="64" y="82" width="10" height="12" fill="#59171b" />
+                  <rect x="80" y="76" width="14" height="18" fill="#59171b" />
+                </svg>
+                <div class="scan-laser" aria-hidden="true"></div>
+              </div>
+              <p class="phone-caption">Vittala Temple, Hampi</p>
+              <p class="phone-subcaption">GPS Verified within 50 m radius</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. LIVE CAMERA QR SCANNER & GPS GEOFENCE SIMULATOR -->
+    <section class="section-light" id="demo" data-theme="light">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Interactive Prototype</span>
+          <h2 class="shimmer-heading">Live QR Scanner &amp; GPS Geofence</h2>
+          <p>
+            Scan your printed or saved <strong>MT-01234</strong> QR code using the live camera, or test instantly with Simulator Mode.
+          </p>
+        </div>
+
+        <div class="simulator-shell reveal">
+          <!-- STATE 1: IDLE / CAMERA SCANNER -->
+          <div class="sim-state is-active" id="sim-idle">
+            <div class="clay-peach scanner-card">
+              <h3>Scan Your Monument QR Plaque</h3>
+              <p style="margin: 0.45rem auto 0;">
+                Point your camera at your <strong>MT-01234</strong> QR code PNG to trigger the 50 m geofence check.
+              </p>
+
+              <div class="scanner-controls">
+                <button type="button" class="clay-btn clay-btn-maroon" id="start-camera-btn">
+                  Start Camera Scanner
+                </button>
+                <button type="button" class="clay-btn clay-btn-peach" id="stop-camera-btn" style="display:none;">
+                  Stop Camera
+                </button>
+                <button type="button" class="clay-btn clay-btn-peach" id="manual-scan-btn">
+                  Simulate Scan (MT-01234)
+                </button>
+              </div>
+
+              <div id="camera-reader-wrap">
+                <div id="qr-reader"></div>
+                <p style="font-size: 0.8rem; margin-top: 0.6rem;">Align your <strong>MT-01234</strong> QR code inside the frame</p>
+              </div>
+
+              <div class="booth-bar">
+                <div>
+                  <strong>Hackathon Demo Setup (Real GPS)</strong>
+                  <small id="target-coords-label">Target: Vittala Temple, Hampi (15.3422, 76.4750 · 50 m)</small>
+                </div>
+                <button type="button" class="clay-btn clay-btn-maroon" id="pin-booth-btn" style="font-size: 0.82rem;">
+                  Pin My Current Location
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 2: REMOTE LOCKED -->
+          <div class="sim-state" id="sim-remote">
+            <div class="clay-maroon remote-card">
+              <div class="lock-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="11" width="14" height="10" rx="2.5"></rect>
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                </svg>
+              </div>
+              <h3 id="remote-heading">Monument Story Locked · 3.8 km Away</h3>
+              <p>
+                Full curated histories, architectural notes, and multilingual audio guides unlock only within 50 m of the monument to encourage real visits and prevent remote content scraping.
+              </p>
+              <div class="blurred-teaser">
+                <p class="blurred-teaser-text" id="remote-teaser-text"></p>
+                <span class="blurred-teaser-label">Visit on site to unlock full narrative</span>
+              </div>
+              <div class="scanner-controls">
+                <button type="button" class="clay-btn clay-btn-peach" id="switch-onsite-btn">Switch to On-Site</button>
+                <button type="button" class="clay-btn clay-btn-peach" id="check-again-btn">Check Again</button>
+                <button type="button" class="clay-btn clay-btn-peach" id="back-to-scan-remote">Scan Again</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 3: ON-SITE MONUMENT EXPLORER -->
+          <div class="sim-state" id="sim-onsite">
+            <article class="clay-peach explorer-card" aria-label="Monument Explorer">
+              <div class="explorer-top">
+                <span class="verified-pill">
+                  <span class="verified-dot" aria-hidden="true"></span>
+                  <span id="verified-distance-text">Location verified · 18 m</span>
+                </span>
+
+                <div class="lang-group" role="group" aria-label="Select monument language">
+                  <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">English</button>
+                  <button type="button" class="lang-btn" data-lang="hi" aria-pressed="false" lang="hi">हिन्दी</button>
+                  <button type="button" class="lang-btn" data-lang="kn" aria-pressed="false" lang="kn">ಕನ್ನಡ</button>
+                  <button type="button" class="lang-btn" data-lang="ta" aria-pressed="false" lang="ta">தமிழ்</button>
+                </div>
+              </div>
+
+              <div id="explorer-localized" lang="en">
+                <h3 class="explorer-title">Vittala Temple, Hampi — c. 15th Century</h3>
+                <p class="explorer-snapshot" id="explorer-snapshot"></p>
+
+                <div class="tablist" role="tablist" aria-label="Know More sections">
+                  <button type="button" class="tab-btn" role="tab" id="tab-history" aria-controls="panel-content" aria-selected="true" data-tab="history">History</button>
+                  <button type="button" class="tab-btn" role="tab" id="tab-architecture" aria-controls="panel-content" aria-selected="false" data-tab="architecture">Architecture &amp; Sculptures</button>
+                  <button type="button" class="tab-btn" role="tab" id="tab-culture" aria-controls="panel-content" aria-selected="false" data-tab="culture">Cultural Context</button>
+                </div>
+
+                <div class="tabpanel" role="tabpanel" id="panel-content" aria-labelledby="tab-history">
+                  <p id="explorer-tab-text"></p>
+                </div>
+              </div>
+
+              <!-- Glass Audio Guide Player -->
+              <div class="audio-player glass" id="audio-player" aria-label="Simulated monument audio guide">
+                <button type="button" class="clay-btn clay-btn-peach audio-play-btn" id="audio-toggle-btn" aria-label="Play audio guide" aria-pressed="false">
+                  <span id="audio-icon">▶</span>
+                </button>
+                <div>
+                  <div class="audio-title">
+                    <span>Audio Guide · Simulated Narration</span>
+                    <span id="audio-lang-label">EN</span>
+                  </div>
+                  <div class="waveform" id="waveform" aria-hidden="true"></div>
+                </div>
+                <div class="audio-timer" id="audio-timer">0:00 / 1:12</div>
+              </div>
+
+              <div class="scanner-controls" style="justify-content: flex-end; margin-bottom: 0;">
+                <button type="button" class="clay-btn clay-btn-maroon" id="rescan-btn">Test GPS / Scan Again</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PROBLEM VS SOLUTION -->
+    <section class="section-dark" id="problem" data-theme="dark">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Why It Matters</span>
+          <h2 class="shimmer-heading">Problem vs Solution</h2>
+          <p>Bridging the gap between physical monument preservation and trustworthy digital storytelling.</p>
+        </div>
+
+        <div class="pvs-grid">
+          <article class="clay-maroon pvs-card reveal-left">
+            <span class="pvs-tag">The Challenge</span>
+            <h3>Why Heritage Stories Get Lost</h3>
+            <ul class="pvs-list">
+              <li><svg class="pvs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span><strong>Faded Boards:</strong> Weather-worn plaques become unreadable and cannot hold deep context.</span></li>
+              <li><svg class="pvs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span><strong>Outdated Guidebooks:</strong> Printed brochures are costly to update and rarely localized.</span></li>
+              <li><svg class="pvs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span><strong>Scraped Content:</strong> Open static web links are easily copied by bots without attribution.</span></li>
+              <li><svg class="pvs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span><strong>No Reason to Visit:</strong> Reading everything remotely reduces physical footfall at heritage sites.</span></li>
+            </ul>
+          </article>
+
+          <article class="clay-peach pvs-card reveal-right">
+            <span class="pvs-tag">Our Solution</span>
+            <h3>Verified Stories on Location</h3>
+            <ul class="pvs-list">
+              <li><svg class="pvs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/></svg><span><strong>Instant Scan:</strong> Any smartphone camera opens the web app with zero downloads.</span></li>
+              <li><svg class="pvs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/></svg><span><strong>GPS-Verified Access:</strong> A 50 m geofence confirms physical presence and stops scraping.</span></li>
+              <li><svg class="pvs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/></svg><span><strong>Four Languages:</strong> Switch seamlessly between English, Hindi, Kannada, and Tamil.</span></li>
+              <li><svg class="pvs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/></svg><span><strong>Audio Guide:</strong> Built-in narration lets visitors admire carvings hands-free.</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. HOW IT WORKS -->
+    <section class="section-light" id="how-it-works" data-theme="light">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Visitor Journey</span>
+          <h2 class="shimmer-heading">How It Works</h2>
+          <p>Five clear steps from scanning the monument plaque to exploring verified regional history.</p>
+        </div>
+
+        <div class="steps-wrapper" id="steps-wrapper">
+          <div class="steps-line-track" aria-hidden="true">
+            <div class="steps-line-fill" id="steps-line-fill"></div>
+          </div>
+
+          <ol class="steps-grid" style="list-style:none;">
+            <li class="clay-peach step-card reveal-pop" style="--delay:0.05s">
+              <span class="step-badge clay-maroon">01</span>
+              <h3>Scan QR</h3>
+              <p>Visitor scans the engraved monument QR plaque using a phone camera.</p>
+            </li>
+            <li class="clay-peach step-card reveal-pop" style="--delay:0.15s">
+              <span class="step-badge clay-maroon">02</span>
+              <h3>Request GPS</h3>
+              <p>The mobile web page asks for one-time browser geolocation permission.</p>
+            </li>
+            <li class="clay-peach step-card reveal-pop" style="--delay:0.25s">
+              <span class="step-badge clay-maroon">03</span>
+              <h3>Verify Geofence</h3>
+              <p>System compares live coordinates against the monument’s 50 m boundary.</p>
+            </li>
+            <li class="clay-peach step-card reveal-pop" style="--delay:0.35s">
+              <span class="step-badge clay-maroon">04</span>
+              <h3>View Snapshot</h3>
+              <p>Verified visitors immediately see the monument overview in their language.</p>
+            </li>
+            <li class="clay-peach step-card reveal-pop" style="--delay:0.45s">
+              <span class="step-badge clay-maroon">05</span>
+              <h3>Explore Deep History</h3>
+              <p>Unlock tabbed historical archives, architectural notes, and audio narration.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SYSTEM ARCHITECTURE & FUTURE SCOPE -->
+    <section class="section-dark" id="architecture" data-theme="dark">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Technical Blueprint</span>
+          <h2 class="shimmer-heading">System Architecture &amp; Future Scope</h2>
+          <p>Modular, low-cost infrastructure built for reliability across heritage sites of every scale.</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="clay-peach bento-card bento-wide reveal" style="--delay:0.05s">
+            <h3>Mobile Web App</h3>
+            <p>Responsive, install-free interface engineered for fast loading on rural 4G networks with accessible typography and multilingual switching.</p>
+          </article>
+          <article class="clay-peach bento-card bento-wide reveal" style="--delay:0.12s">
+            <h3>QR Mapping</h3>
+            <p>Each physical plaque encodes a unique Monument ID (MT-01234) mapped to its exact latitude, longitude, and curated media bundle.</p>
+          </article>
+          <article class="clay-peach bento-card reveal" style="--delay:0.18s">
+            <h3>Browser Geolocation</h3>
+            <p>Uses native HTML5 Geolocation API to capture high-accuracy coordinates with explicit user consent.</p>
+          </article>
+          <article class="clay-peach bento-card reveal" style="--delay:0.24s">
+            <h3>Backend Geofence Server</h3>
+            <p>Computes Haversine distance against the 50 m radius and issues short-lived access tokens to stop scraping.</p>
+          </article>
+          <article class="clay-peach bento-card reveal" style="--delay:0.3s">
+            <h3>Content Database</h3>
+            <p>Structured multilingual records storing verified historical essays, sculpture metadata, and regional audio tracks.</p>
+          </article>
+          <article class="clay-peach bento-card bento-full reveal" style="margin-top:0; --delay:0.36s">
+            <h3>Admin Panel</h3>
+            <p>Role-based curator dashboard enabling historians and heritage authorities to update translations, audit scan analytics, and manage monument coordinates without code deployments.</p>
+          </article>
+
+          <article class="clay-peach bento-card bento-full reveal" id="future-scope" style="--delay:0.42s">
+            <span class="pvs-tag" style="width:fit-content;">Roadmap</span>
+            <h3>Future Scope</h3>
+            <div class="future-grid">
+              <div class="future-pill"><strong>WebAR 3D Reconstructions</strong><span>Overlay original temple spires and eroded carvings directly in the browser camera.</span></div>
+              <div class="future-pill"><strong>Regional Audio Guides</strong><span>Studio-recorded narrations by local historians across 12+ Indian languages.</span></div>
+              <div class="future-pill"><strong>Offline Mode</strong><span>Service-worker caching so stories stay readable inside thick stone sanctums.</span></div>
+              <div class="future-pill"><strong>ASI Integration</strong><span>Direct sync with Archaeological Survey of India records and official registries.</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 7. FOOTER -->
+  <footer class="section-light site-footer" id="team" data-theme="light">
+    <div class="container reveal">
+      <h2 class="footer-team-title">Team GPT Coders — AIML Branch</h2>
+      <div class="team-chips" aria-label="Team members">
+        <span class="team-chip glass">Rajeetha</span>
+        <span class="team-chip glass">Shreeya</span>
+        <span class="team-chip glass">Swathi</span>
+        <span class="team-chip glass">Reeta</span>
+        <span class="team-chip glass">Rashmi</span>
+      </div>
+      <p class="footer-tagline">Preserve the Past. Enrich the Present. Inspire Every Journey.</p>
+    </div>
+  </footer>
+
+  <!-- GPS GEOFENCE MODAL -->
+  <div class="modal-backdrop" id="gps-modal-backdrop" role="presentation">
+    <div class="gps-modal glass" id="gps-modal" role="dialog" aria-modal="true" aria-labelledby="gps-modal-title">
+      <h3 id="gps-modal-title">GPS Geofence Check</h3>
+      <p class="gps-modal-sub" id="modal-monument-id">Scanned QR: MT-01234 · Allowed radius: 50 m</p>
+
+      <div class="mode-pills" role="group" aria-label="GPS verification mode">
+        <button type="button" class="mode-pill" id="mode-real-btn" aria-pressed="false">Use Real GPS</button>
+        <button type="button" class="mode-pill" id="mode-sim-btn" aria-pressed="true">Simulate GPS</button>
+      </div>
+
+      <div class="radar-wrap" aria-hidden="true">
+        <span class="radar-ring"></span>
+        <span class="radar-ring"></span>
+        <span class="radar-ring"></span>
+        <span class="radar-core">GPS</span>
+      </div>
+
+      <div class="distance-readout" id="modal-distance" aria-live="polite">18 m</div>
+
+      <div class="switch-row" id="sim-switch-row">
+        <span class="switch-label" id="gps-switch-label">Simulate On-Site (Within 50 m)</span>
+        <button type="button" class="switch-btn" id="gps-switch" role="switch" aria-checked="true" aria-labelledby="gps-switch-label">
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="clay-btn clay-btn-peach" id="verify-location-btn">Verify Location</button>
+        <button type="button" class="modal-cancel-btn" id="cancel-modal-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* 1. MONUMENT DATA (Vittala Temple, Hampi — MT-01234) */
+      const MONUMENT = { id: 'MT-01234', lat: 15.3422, lng: 76.4750, radiusMeters: 50 };
+
+      const MONUMENT_COPY = {
+        en: {
+          overview: 'Built during the Vijayanagara Empire in the 15th century, Vittala Temple is celebrated for its iconic Stone Chariot and resonant musical granite pillars.',
+          history: 'Dedicated to Lord Vittala, an incarnation of Vishnu, the temple was originally commissioned under Devaraya II and expanded by Krishnadevaraya. It stood at the heart of Hampi’s royal bazaar, welcoming merchants, pilgrims, and court musicians from across Asia.',
+          architecture: 'The complex showcases Dravidian temple artistry at its peak: an ornate Garuda shrine carved as a stone chariot and the Ranga Mandapa’s 56 SaReGaMa granite pillars that emit distinct musical notes when gently tapped.',
+          culture: 'For centuries, classical dance and Carnatic music recitals animated the pillared halls during annual chariot festivals. Today, it remains a UNESCO World Heritage treasure symbolizing Karnataka’s living architectural legacy.',
+          teaser: 'Built during the Vijayanagara Empire in the 15th century, Vittala Temple is celebrated for its iconic Stone Chariot and resonant musical granite pillars.'
+        },
+        hi: {
+          overview: '15वीं शताब्दी में विजयनगर साम्राज्य के दौरान निर्मित विट्ठल मंदिर अपने प्रसिद्ध पत्थर के रथ और संगीतमय ग्रेनाइट स्तंभों के लिए जाना जाता है।',
+          history: 'भगवान विष्णु के रूप विट्ठल को समर्पित यह मंदिर देवराय द्वितीय के समय बना और कृष्णदेवराय द्वारा विस्तारित किया गया। यह हम्पी के शाही बाजार का प्रमुख केंद्र था, जहाँ देश-विदेश के व्यापारी और कलाकार आते थे।',
+          architecture: 'यह परिसर द्रविड़ स्थापत्य कला का अद्भुत उदाहरण है। इसमें पत्थर से तराशा गया प्रसिद्ध गरुड़ रथ और रंग मंडप के 56 संगीतमय स्तंभ हैं, जो हल्के स्पर्श पर मधुर स्वर उत्पन्न करते हैं।',
+          culture: 'सदियों तक यहाँ के मंडपों में शास्त्रीय नृत्य और संगीत उत्सव गूँजते रहे। आज यह यूनेस्को विश्व धरोहर स्थल कर्नाटक की जीवंत सांस्कृतिक विरासत का प्रतीक है।',
+          teaser: '15वीं शताब्दी में विजयनगर साम्राज्य के दौरान निर्मित विट्ठल मंदिर अपने प्रसिद्ध पत्थर के रथ और संगीतमय ग्रेनाइट स्तंभों के लिए जाना जाता है।'
+        },
+        kn: {
+          overview: '15ನೇ ಶತಮಾನದಲ್ಲಿ ವಿಜಯನಗರ ಸಾಮ್ರಾಜ್ಯದ ಕಾಲದಲ್ಲಿ ನಿರ್ಮಿಸಲಾದ ವಿಠ್ಠಲ ದೇವಾಲಯವು ಕಲ್ಲಿನ ರಥ ಮತ್ತು ಸಂಗೀತ ಕಂಬಗಳಿಗೆ ವಿಶ್ವಪ್ರಸಿದ್ಧವಾಗಿದೆ.',
+          history: 'ವಿಷ್ಣುವಿನ ಅವತಾರವಾದ ವಿಠ್ಠಲನಿಗೆ ಸಮರ್ಪಿತವಾದ ಈ ದೇವಾಲಯವನ್ನು ದೇವರಾಯ II ನಿರ್ಮಿಸಿ, ಕೃಷ್ಣದೇವರಾಯರು ವಿಸ್ತರಿಸಿದರು. ಇದು ಹಂಪಿಯ ರಾಜಮಾರ್ಗದ ಕೇಂದ್ರವಾಗಿದ್ದು, ದೇಶ-ವಿದೇಶಗಳ ವ್ಯಾಪಾರಿಗಳು ಮತ್ತು ಭಕ್ತರನ್ನು ಆಕರ್ಷಿಸುತ್ತಿತ್ತು.',
+          architecture: 'ದ್ರಾವಿಡ ಶಿಲ್ಪಕಲೆಯ ಉತ್ತುಂಗವನ್ನು ಇಲ್ಲಿ ಕಾಣಬಹುದು. ಏಕಶಿಲೆಯಂತೆ ಕಾಣುವ ಗರುಡನ ಕಲ್ಲಿನ ರಥ ಮತ್ತು ರಂಗಮಂಟಪದ 56 ಸರಿಗಮ ಸಂಗೀತ ಕಂಬಗಳು ಈ ದೇವಾಲಯದ ಪ್ರಮುಖ ಆಕರ್ಷಣೆಯಾಗಿವೆ.',
+          culture: 'ಶತಮಾನಗಳಿಂದಲೂ ಇಲ್ಲಿನ ಮಂಟಪಗಳಲ್ಲಿ ಶಾಸ್ತ್ರೀಯ ನೃತ್ಯ ಮತ್ತು ಸಂಗೀತ ಉತ್ಸವಗಳು ನಡೆಯುತ್ತಿದ್ದವು. ಇಂದು ಇದು ಯುನೆಸ್ಕೋ ವಿಶ್ವ ಪರಂಪರೆಯ ತಾಣವಾಗಿ ಕರ್ನಾಟಕದ ಹೆಮ್ಮೆಯಾಗಿದೆ.',
+          teaser: '15ನೇ ಶತಮಾನದಲ್ಲಿ ವಿಜಯನಗರ ಸಾಮ್ರಾಜ್ಯದ ಕಾಲದಲ್ಲಿ ನಿರ್ಮಿಸಲಾದ ವಿಠ್ಠಲ ದೇವಾಲಯವು ಕಲ್ಲಿನ ರಥ ಮತ್ತು ಸಂಗೀತ ಕಂಬಗಳಿಗೆ ವಿಶ್ವಪ್ರಸಿದ್ಧವಾಗಿದೆ.'
+        },
+        ta: {
+          overview: '15-ஆம் நூற்றாண்டில் விஜயநகரப் பேரரசின் காலத்தில் கட்டப்பட்ட விட்டலர் கோவில் அதன் கல் தேர் மற்றும் இசைத் தூண்களுக்குப் புகழ்பெற்றது.',
+          history: 'திருமாலின் அவதாரமான விட்டலருக்கு அர்ப்பணிக்கப்பட்ட இக்கோவில் இரண்டாம் தேவராயரால் தொடங்கப்பட்டு கிருஷ்ணதேவராயரால் விரிவுபடுத்தப்பட்டது. ஹம்பியின் அரச வீதியில் வணிகர்களும் கலைஞர்களும் கூடும் மையமாக இது திகழ்ந்தது.',
+          architecture: 'திராவிடக் கட்டிடக்கலையின் உச்சமாகத் திகழும் இங்கு கருடனுக்காக செதுக்கப்பட்ட கல் தேரும், தட்டினால் இசை எழுப்பும் 56 சரிகம கருங்கல் தூண்களும் அமைந்துள்ளன.',
+          culture: 'பல நூற்றாண்டுகளாக இக்கோவில் மண்டபங்களில் பாரம்பரிய நடனமும் இசை விழாக்களும் நடைபெற்றன. இன்று இது யுனெஸ்கோ உலகப் பாரம்பரியச் சின்னமாகப் போற்றப்படுகிறது.',
+          teaser: '15-ஆம் நூற்றாண்டில் விஜயநகரப் பேரரசின் காலத்தில் கட்டப்பட்ட விட்டலர் கோவில் அதன் கல் தேர் மற்றும் இசைத் தூண்களுக்குப் புகழ்பெற்றது.'
+        }
+      };
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* 2. PRELOADER & HERO KINETIC ENTRANCE */
+      const preloader = document.getElementById('preloader');
+      if (prefersReducedMotion) {
+        if (preloader) preloader.style.display = 'none';
+        document.body.classList.add('hero-ready');
+      } else {
+        setTimeout(() => {
+          if (preloader) preloader.classList.add('is-done');
+          document.body.classList.add('hero-ready');
+          setTimeout(() => { if (preloader) preloader.style.display = 'none'; }, 900);
+        }, 2150);
+      }
+
+      /* 3. SCROLL REVEALS, PROGRESS BAR, COUNTERS & STEP LINE */
+      const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-pop');
+      if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+      } else {
+        const obs = new IntersectionObserver((entries, observer) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) { e.target.classList.add('is-visible'); observer.unobserve(e.target); }
+          });
+        }, { threshold: 0.14 });
+        revealEls.forEach((el) => obs.observe(el));
+      }
+
+      let countersRun = false;
+      function runCounters() {
+        if (countersRun) return;
+        countersRun = true;
+        document.querySelectorAll('.stat-value').forEach((el) => {
+          const target = Number(el.dataset.target || 0), suffix = el.dataset.suffix || '';
+          if (prefersReducedMotion) { el.textContent = target + suffix; return; }
+          const start = performance.now();
+          function tick(now) {
+            const p = Math.min((now - start) / 900, 1);
+            el.textContent = Math.round((1 - Math.pow(1 - p, 3)) * target) + suffix;
+            if (p < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        });
+      }
+      const statsEl = document.getElementById('hero-stats');
+      if (statsEl && 'IntersectionObserver' in window) {
+        new IntersectionObserver((entries, o) => {
+          if (entries.some((e) => e.isIntersecting)) { runCounters(); o.disconnect(); }
+        }, { threshold: 0.25 }).observe(statsEl);
+      } else { runCounters(); }
+
+      const navbar = document.getElementById('navbar');
+      const scrollBar = document.getElementById('scroll-bar');
+      const themedSections = document.querySelectorAll('[data-theme]');
+      const stepsWrapper = document.getElementById('steps-wrapper');
+      const stepsLineFill = document.getElementById('steps-line-fill');
+
+      function onScroll() {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        if (maxScroll > 0) scrollBar.style.transform = `scaleX(${Math.min(window.scrollY / maxScroll, 1)})`;
+
+        const navBottom = navbar.getBoundingClientRect().bottom;
+        let overLight = false;
+        themedSections.forEach((sec) => {
+          const r = sec.getBoundingClientRect();
+          if (r.top <= navBottom && r.bottom >= navBottom) overLight = sec.dataset.theme === 'light';
+        });
+        navbar.classList.toggle('is-over-light', overLight);
+
+        if (stepsWrapper && stepsLineFill && !prefersReducedMotion) {
+          const r = stepsWrapper.getBoundingClientRect();
+          const prog = Math.min(Math.max((window.innerHeight * 0.78 - r.top) / (r.height + window.innerHeight * 0.2), 0), 1);
+          stepsLineFill.style.transform = `scaleX(${prog.toFixed(3)})`;
+        }
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+      onScroll();
+
+      /* 4. 3D TILTING PHONE MOCKUP */
+      const phoneMockup = document.getElementById('phone-mockup');
+      if (phoneMockup && !prefersReducedMotion) {
+        phoneMockup.addEventListener('pointermove', (e) => {
+          const r = phoneMockup.getBoundingClientRect();
+          const rx = -(((e.clientY - r.top) / r.height) - 0.5) * 18;
+          const ry = (((e.clientX - r.left) / r.width) - 0.5) * 18;
+          phoneMockup.style.animation = 'none';
+          phoneMockup.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        });
+        phoneMockup.addEventListener('pointerleave', () => {
+          phoneMockup.style.transform = '';
+          phoneMockup.style.animation = '';
+        });
+      }
+
+      /* 5. LIVE CAMERA QR SCANNER */
+      let html5QrScanner = null, isCameraRunning = false;
+      const startCameraBtn = document.getElementById('start-camera-btn');
+      const stopCameraBtn = document.getElementById('stop-camera-btn');
+      const cameraWrap = document.getElementById('camera-reader-wrap');
+
+      async function stopCamera() {
+        if (html5QrScanner && isCameraRunning) {
+          try { await html5QrScanner.stop(); } catch (_) {}
+          isCameraRunning = false;
+        }
+        cameraWrap.classList.remove('is-open');
+        stopCameraBtn.style.display = 'none';
+        startCameraBtn.style.display = 'inline-flex';
+      }
+
+      async function startCamera() {
+        if (!window.Html5Qrcode) { showToast('Scanner library loading. Try Simulate Scan.'); return; }
+        cameraWrap.classList.add('is-open');
+        startCameraBtn.style.display = 'none';
+        stopCameraBtn.style.display = 'inline-flex';
+        if (!html5QrScanner) html5QrScanner = new Html5Qrcode('qr-reader');
+
+        try {
+          isCameraRunning = true;
+          await html5QrScanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 230, height: 230 } },
+            (decodedText) => {
+              stopCamera();
+              const clean = decodedText.trim();
+              showToast(`QR Scanned: ${clean}`);
+              openModal(clean);
+            },
+            () => {}
+          );
+        } catch (_) {
+          isCameraRunning = false;
+          cameraWrap.classList.remove('is-open');
+          stopCameraBtn.style.display = 'none';
+          startCameraBtn.style.display = 'inline-flex';
+          showToast('Camera requires HTTPS (Netlify/GitHub Pages). Use Simulate Scan locally.');
+        }
+      }
+
+      startCameraBtn.addEventListener('click', startCamera);
+      stopCameraBtn.addEventListener('click', stopCamera);
+
+      /* 6. PIN MY BOOTH (REAL GPS) */
+      document.getElementById('pin-booth-btn').addEventListener('click', () => {
+        if (!('geolocation' in navigator)) { showToast('Geolocation not supported.'); return; }
+        showToast('Reading your current GPS coordinates…');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            MONUMENT.lat = pos.coords.latitude;
+            MONUMENT.lng = pos.coords.longitude;
+            document.getElementById('target-coords-label').textContent =
+              `Pinned to Your Location (${MONUMENT.lat.toFixed(5)}, ${MONUMENT.lng.toFixed(5)} · 50 m)`;
+            showToast('Monument 50 m geofence pinned to your room!');
+          },
+          () => showToast('GPS denied. Allow location or use Simulate GPS.'),
+          { enableHighAccuracy: true, timeout: 7000 }
+        );
+      });
+
+      /* 7. STATE MACHINE & GPS MODAL */
+      const state = { view: 'idle', useRealGps: false, simulateOnSite: true, lang: 'en', tab: 'history' };
+      const simViews = { idle: document.getElementById('sim-idle'), remote: document.getElementById('sim-remote'), onsite: document.getElementById('sim-onsite') };
+      const modalBackdrop = document.getElementById('gps-modal-backdrop');
+      const modeRealBtn = document.getElementById('mode-real-btn');
+      const modeSimBtn = document.getElementById('mode-sim-btn');
+      const simSwitchRow = document.getElementById('sim-switch-row');
+      const gpsSwitch = document.getElementById('gps-switch');
+      const gpsSwitchLabel = document.getElementById('gps-switch-label');
+      const modalDistance = document.getElementById('modal-distance');
+      const verifyBtn = document.getElementById('verify-location-btn');
+      const verifiedDistanceText = document.getElementById('verified-distance-text');
+      const remoteHeading = document.getElementById('remote-heading');
+
+      function setView(next) {
+        state.view = next;
+        Object.keys(simViews).forEach((k) => simViews[k].classList.toggle('is-active', k === next));
+        if (next !== 'onsite') stopAudio();
+        renderLocalized();
+      }
+
+      function updateModalUI() {
+        modeRealBtn.setAttribute('aria-pressed', String(state.useRealGps));
+        modeSimBtn.setAttribute('aria-pressed', String(!state.useRealGps));
+        simSwitchRow.style.display = state.useRealGps ? 'none' : 'flex';
+        if (state.useRealGps) {
+          modalDistance.textContent = 'Live GPS Ready';
+        } else {
+          gpsSwitch.setAttribute('aria-checked', String(state.simulateOnSite));
+          gpsSwitchLabel.textContent = state.simulateOnSite ? 'Simulate On-Site (Within 50 m)' : 'Simulate Remote (Out of Bounds)';
+          modalDistance.textContent = state.simulateOnSite ? '18 m' : '3.8 km';
+        }
+      }
+
+      function openModal(id) {
+        document.getElementById('modal-monument-id').textContent = `Scanned QR: ${id || MONUMENT.id} · Allowed radius: 50 m`;
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = 'Verify Location';
+        updateModalUI();
+        modalBackdrop.classList.add('is-open');
+      }
+
+      function closeModal() { modalBackdrop.classList.remove('is-open'); }
+
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000, rad = (d) => (d * Math.PI) / 180;
+        const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      verifyBtn.addEventListener('click', () => {
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = 'Verifying…';
+        if (state.useRealGps) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const d = haversineMeters(pos.coords.latitude, pos.coords.longitude, MONUMENT.lat, MONUMENT.lng);
+              const label = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+              closeModal();
+              if (d <= MONUMENT.radiusMeters) {
+                verifiedDistanceText.textContent = `Location verified · ${label}`;
+                setView('onsite');
+                showToast(`Real GPS Verified (${label})!`);
+              } else {
+                remoteHeading.textContent = `Monument Story Locked · ${label} Away`;
+                setView('remote');
+                showToast(`Out of Bounds (${label}).`);
+              }
+            },
+            () => { verifyBtn.disabled = false; verifyBtn.textContent = 'Verify Location'; showToast('GPS unavailable. Use Simulate GPS.'); },
+            { enableHighAccuracy: true, timeout: 7000 }
+          );
+          return;
+        }
+        setTimeout(() => {
+          closeModal();
+          if (state.simulateOnSite) {
+            verifiedDistanceText.textContent = 'Location verified · 18 m';
+            setView('onsite');
+            showToast('Location verified (18 m). Story unlocked.');
+          } else {
+            remoteHeading.textContent = 'Monument Story Locked · 3.8 km Away';
+            setView('remote');
+            showToast('Out of bounds (3.8 km). Story locked.');
+          }
+        }, 900);
+      });
+
+      modeRealBtn.addEventListener('click', () => { state.useRealGps = true; updateModalUI(); });
+      modeSimBtn.addEventListener('click', () => { state.useRealGps = false; updateModalUI(); });
+      gpsSwitch.addEventListener('click', () => { state.simulateOnSite = !state.simulateOnSite; updateModalUI(); });
+      document.getElementById('cancel-modal-btn').addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+      document.getElementById('nav-simulate-btn').addEventListener('click', () => {
+        setView('idle');
+        document.getElementById('demo').scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      });
+      document.getElementById('hero-quick-sim').addEventListener('click', () => {
+        document.getElementById('demo').scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        setTimeout(() => openModal(MONUMENT.id), 350);
+      });
+      document.getElementById('manual-scan-btn').addEventListener('click', () => openModal(MONUMENT.id));
+      document.getElementById('check-again-btn').addEventListener('click', () => openModal(MONUMENT.id));
+      document.getElementById('rescan-btn').addEventListener('click', () => { setView('idle'); openModal(MONUMENT.id); });
+      document.getElementById('back-to-scan-remote').addEventListener('click', () => setView('idle'));
+      document.getElementById('switch-onsite-btn').addEventListener('click', () => {
+        state.useRealGps = false; state.simulateOnSite = true;
+        verifiedDistanceText.textContent = 'Location verified · 18 m';
+        setView('onsite');
+      });
+
+      /* 8. MULTILINGUAL SWITCHER & TABS */
+      const langBtns = Array.from(document.querySelectorAll('.lang-btn'));
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+      function renderLocalized() {
+        const copy = MONUMENT_COPY[state.lang] || MONUMENT_COPY.en;
+        document.getElementById('explorer-localized').setAttribute('lang', state.lang);
+        document.getElementById('explorer-snapshot').textContent = copy.overview;
+        document.getElementById('explorer-tab-text').textContent = copy[state.tab] || copy.history;
+        document.getElementById('remote-teaser-text').textContent = copy.teaser;
+        document.getElementById('audio-lang-label').textContent = state.lang.toUpperCase();
+        langBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)));
+      }
+      langBtns.forEach((b) => b.addEventListener('click', () => { state.lang = b.dataset.lang; renderLocalized(); }));
+      tabBtns.forEach((b) => b.addEventListener('click', () => { state.tab = b.dataset.tab; renderLocalized(); }));
+
+      /* 9. SIMULATED AUDIO GUIDE & TOAST */
+      const audioPlayer = document.getElementById('audio-player');
+      const audioToggleBtn = document.getElementById('audio-toggle-btn');
+      const audioIcon = document.getElementById('audio-icon');
+      const audioTimerEl = document.getElementById('audio-timer');
+      const waveformEl = document.getElementById('waveform');
+      let audioSec = 0, audioPlaying = false, audioInt = null;
+
+      [34,52,74,48,86,64,92,58,42,78,96,68,50,84,72,46,90,62,80,54,94,70,44,76,60,88,52,38].forEach((h, i) => {
+        const bar = document.createElement('span');
+        bar.className = 'wave-bar';
+        bar.style.setProperty('--bar-h', `${h}%`);
+        bar.style.setProperty('--bar-delay', `${(i * 0.06).toFixed(2)}s`);
+        waveformEl.appendChild(bar);
+      });
+
+      function updateAudioUI() {
+        audioPlayer.classList.toggle('is-playing', audioPlaying);
+        audioToggleBtn.setAttribute('aria-pressed', String(audioPlaying));
+        audioIcon.textContent = audioPlaying ? '❚❚' : '▶';
+        audioTimerEl.textContent = `${Math.floor(audioSec / 60)}:${String(audioSec % 60).padStart(2, '0')} / 1:12`;
+      }
+      function stopAudio() { audioPlaying = false; clearInterval(audioInt); audioInt = null; audioSec = 0; updateAudioUI(); }
+
+      audioToggleBtn.addEventListener('click', () => {
+        audioPlaying = !audioPlaying;
+        if (audioPlaying) {
+          if (audioSec >= 72) audioSec = 0;
+          audioInt = setInterval(() => {
+            audioSec += 1;
+            if (audioSec >= 72) { audioSec = 72; audioPlaying = false; clearInterval(audioInt); }
+            updateAudioUI();
+          }, 1000);
+        } else { clearInterval(audioInt); }
+        updateAudioUI();
+      });
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2800);
+      }
+
+      renderLocalized();
+      updateAudioUI();
+    })();
+  </script>
+</body>
+</html>
